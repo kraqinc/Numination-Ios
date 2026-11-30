@@ -1,0 +1,68 @@
+name: Numination iOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+
+      - name: Create app environment
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTH_GOOGLE_CLIENT_ID: ${{ secrets.SUPABASE_AUTH_GOOGLE_CLIENT_ID }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > .env <<ENV
+          SUPABASE_URL=$SUPABASE_URL
+          SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
+          SUPABASE_AUTH_GOOGLE_CLIENT_ID=$SUPABASE_AUTH_GOOGLE_CLIENT_ID
+          API_BASE_URL=$API_BASE_URL
+          SUPABASE_AUTH_REDIRECT_URL=numination://auth
+          APP_VERSION=1.0.${{ github.run_number }}
+          ENV
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build unsigned iOS app
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned app
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="build/ios/iphoneos/Runner.app"
+          test -d "$APP"
+          mkdir -p build/ios/package
+          ditto -c -k --sequesterRsrc --keepParent "$APP" build/ios/package/Numination-iOS-unsigned.zip
+          shasum -a 256 build/ios/package/Numination-iOS-unsigned.zip | awk '{print $1 "  Numination-iOS-unsigned.zip"}' > build/ios/package/SHA256SUMS-ios.txt
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Numination-iOS-Unsigned
+          path: |
+            build/ios/package/Numination-iOS-unsigned.zip
+            build/ios/package/SHA256SUMS-ios.txt
+          if-no-files-found: error
+          retention-days: 30

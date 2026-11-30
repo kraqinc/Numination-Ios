@@ -14,8 +14,8 @@ import '../../core/theme_controller.dart';
 import '../screens/artifacts_screen.dart';
 import '../screens/connectors_screen.dart';
 import '../screens/credits_hub_screen.dart';
-import '../screens/notification_screen.dart';
 import '../screens/projects_screen.dart';
+import '../screens/notification_screen.dart';
 import '../screens/settings_screen.dart';
 import 'package:numination/core/numi_icons.dart';
 import 'numi_loading_animation.dart';
@@ -34,6 +34,7 @@ class AppDrawer extends ConsumerStatefulWidget {
     required this.onSelectChat,
     required this.onNewChat,
     required this.onChatDeleted,
+    this.desktopSidebar = false,
   });
 
   final String email;
@@ -45,6 +46,7 @@ class AppDrawer extends ConsumerStatefulWidget {
   final ValueChanged<ChatSession> onSelectChat;
   final VoidCallback onNewChat;
   final ValueChanged<ChatSession> onChatDeleted;
+  final bool desktopSidebar;
 
   @override
   ConsumerState<AppDrawer> createState() => _AppDrawerState();
@@ -119,7 +121,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
         }.contains(defaultTargetPlatform);
 
     final navigator = Navigator.of(context);
-    navigator.pop();
+    if (!widget.desktopSidebar) navigator.pop();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !navigator.mounted) return;
@@ -511,81 +513,37 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
-                decoration: BoxDecoration(
-                  color: palette.surfaceAlt,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: palette.border),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 child: Row(
                   children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(22),
-                      onTap: () => _openDrawerModule(
-                        (desktopSheet) =>
-                            SettingsScreen(desktopSheet: desktopSheet),
-                      ),
-                      child: CircleAvatar(
-                        radius: 20,
-                        backgroundColor: palette.surface,
-                        backgroundImage: _resolvedAvatarUrl != null
-                            ? NetworkImage(_resolvedAvatarUrl!)
-                            : null,
-                        child: _resolvedAvatarUrl == null
-                            ? Icon(
-                                NumiIcons.person,
-                                size: 19,
-                                color: palette.textSecondary,
-                              )
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(width: 11),
+                    const SizedBox(width: 4),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            username,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: palette.textPrimary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (widget.email.isNotEmpty)
-                            Text(
-                              widget.email,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: palette.textSecondary,
-                                fontSize: 11,
-                              ),
-                            ),
-                        ],
+                      child: Text(
+                        'Numination',
+                        style: TextStyle(
+                          color: palette.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     IconButton(
-                      tooltip: english ? 'Sign out' : 'Cerrar sesión',
-                      onPressed: () async {
-                        await ref
-                            .read(authControllerProvider.notifier)
-                            .signOut();
+                      tooltip: english ? 'New chat' : 'Nuevo chat',
+                      onPressed: () {
+                        if (!widget.desktopSidebar) Navigator.of(context).pop();
+                        widget.onNewChat();
                       },
                       icon: Icon(
-                        NumiIcons.logout,
+                        LucideIcons.squarePen,
                         color: palette.textSecondary,
-                        size: 19,
+                        size: 18,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 11),
+              const SizedBox(height: 5),
 
               Material(
                 color: palette.surfaceAlt,
@@ -593,7 +551,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: () {
-                    Navigator.of(context).pop();
+                    if (!widget.desktopSidebar) Navigator.of(context).pop();
                     widget.onNewChat();
                   },
                   child: Padding(
@@ -639,20 +597,16 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
               ),
               const SizedBox(height: 8),
               _DrawerItem(
-                icon: NumiIcons.folder_copy_outlined,
-                label: context.l10n.projects,
+                icon: LucideIcons.code2,
+                label: 'Coder',
                 color: palette.textPrimary,
                 onTap: () {
-                  Navigator.of(context).pop();
+                  if (!widget.desktopSidebar) Navigator.of(context).pop();
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ProjectsScreen(onOpenChat: widget.onSelectChat),
-                    ),
+                    MaterialPageRoute(builder: (_) => const ProjectsScreen()),
                   );
                 },
               ),
-              const SizedBox(height: 4),
               _DrawerItem(
                 icon: NumiIcons.description_outlined,
                 label: context.l10n.artifacts,
@@ -661,7 +615,6 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                   (desktopSheet) => ArtifactsScreen(desktopSheet: desktopSheet),
                 ),
               ),
-              const SizedBox(height: 4),
               _DrawerItem(
                 icon: NumiIcons.power_off_outlined,
                 label: context.l10n.connectors,
@@ -671,7 +624,6 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                       ConnectorsScreen(desktopSheet: desktopSheet),
                 ),
               ),
-              const SizedBox(height: 4),
               _DrawerItem(
                 icon: NumiIcons.notifications_outlined,
                 label: context.l10n.notifications,
@@ -681,7 +633,6 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                       NotificationScreen(desktopSheet: desktopSheet),
                 ),
               ),
-              const SizedBox(height: 4),
               _DrawerItem(
                 icon: LucideIcons.creditCard,
                 label: english ? 'Credits' : 'Créditos',
@@ -708,7 +659,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Divider(color: palette.border, height: 1),
               ),
               Row(
@@ -780,7 +731,9 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                             child: InkWell(
                               borderRadius: BorderRadius.circular(12),
                               onTap: () {
-                                Navigator.of(context).pop();
+                                if (!widget.desktopSidebar) {
+                                  Navigator.of(context).pop();
+                                }
                                 widget.onSelectChat(chat);
                               },
                               onLongPress: () => _showChatActions(chat),
@@ -825,6 +778,86 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                           );
                         },
                       ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Divider(color: palette.border, height: 1),
+              ),
+              Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _openDrawerModule(
+                    (desktopSheet) =>
+                        SettingsScreen(desktopSheet: desktopSheet),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 7,
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 17,
+                          backgroundColor: palette.surfaceAlt,
+                          backgroundImage: _resolvedAvatarUrl != null
+                              ? NetworkImage(_resolvedAvatarUrl!)
+                              : null,
+                          child: _resolvedAvatarUrl == null
+                              ? Icon(
+                                  NumiIcons.person,
+                                  size: 17,
+                                  color: palette.textSecondary,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                username,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: palette.textPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (widget.email.isNotEmpty)
+                                Text(
+                                  widget.email,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: palette.textSecondary,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: english ? 'Sign out' : 'Cerrar sesión',
+                          onPressed: () async {
+                            await ref
+                                .read(authControllerProvider.notifier)
+                                .signOut();
+                          },
+                          icon: Icon(
+                            NumiIcons.logout,
+                            color: palette.textSecondary,
+                            size: 17,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
