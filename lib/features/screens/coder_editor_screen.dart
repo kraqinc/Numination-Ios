@@ -48,12 +48,14 @@ class CoderEditorScreen extends ConsumerStatefulWidget {
     required this.projectName,
     required this.file,
     this.onFileChanged,
+    this.embedded = false,
   });
 
   final String projectId;
   final String projectName;
   final FileItem file;
   final ValueChanged<FileItem>? onFileChanged;
+  final bool embedded;
 
   @override
   ConsumerState<CoderEditorScreen> createState() => _CoderEditorScreenState();
@@ -447,9 +449,9 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
     final syntaxTheme = palette.isDark ? monokaiSublimeTheme : githubTheme;
 
     return PopScope<CoderEditorResult>(
-      canPop: _allowPop,
+      canPop: !widget.embedded && _allowPop,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
+        if (!widget.embedded && !didPop) {
           _exitEditor();
         }
       },
@@ -457,32 +459,48 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
         backgroundColor: palette.background,
         appBar: AppBar(
           backgroundColor: palette.background,
-          leading: IconButton(
-            tooltip: 'Volver a Coder',
-            onPressed: _exitEditor,
-            icon: const Icon(LucideIcons.arrowLeft),
-          ),
-          titleSpacing: 0,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.file.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+          leading: widget.embedded
+              ? null
+              : IconButton(
+                  tooltip: 'Volver a Coder',
+                  onPressed: _exitEditor,
+                  icon: const Icon(LucideIcons.arrowLeft),
                 ),
-              ),
-              Text(
-                widget.file.path,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 10, color: palette.textSecondary),
-              ),
-            ],
-          ),
+          titleSpacing: 0,
+          title: widget.embedded
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'Editor',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      widget.file.path,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10, color: palette.textSecondary),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.file.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      widget.file.path,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10, color: palette.textSecondary),
+                    ),
+                  ],
+                ),
           actions: [
             IconButton(
               tooltip: 'Buscar en el archivo',
