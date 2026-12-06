@@ -171,7 +171,45 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
   String? _githubBaseBranch;
   String? _publishedBranch;
 
+  Offset? _mobileGestureStart;
+  int? _mobileGesturePointer;
+
   ApiCancelToken? _generationToken;
+
+  void _startNewCoderChat() {
+    _generationToken?.cancel();
+    setState(() {
+      _chatId = null;
+      _messages.clear();
+      _pendingAttachments.clear();
+      _messageController.clear();
+      _isSending = false;
+      _errorText = null;
+    });
+  }
+
+  void _trackMobileGestureDown(PointerDownEvent event) {
+    if (!(Platform.isAndroid || Platform.isIOS) || MediaQuery.sizeOf(context).width >= 700 || _mobileGesturePointer != null) return;
+    _mobileGesturePointer = event.pointer;
+    _mobileGestureStart = event.localPosition;
+  }
+
+  void _trackMobileGestureUp(PointerEvent event) {
+    if (event.pointer != _mobileGesturePointer) return;
+    final start = _mobileGestureStart;
+    final delta = event.localPosition - (start ?? event.localPosition);
+    _mobileGesturePointer = null;
+    _mobileGestureStart = null;
+    if (start == null || !mounted) return;
+    if (start.dy < 100 && delta.dy > 96 && delta.dy > delta.dx.abs() * 1.25) {
+      HapticFeedback.selectionClick();
+      _startNewCoderChat();
+    } else if (start.dx < 28 && delta.dx > 96 && delta.dx > delta.dy.abs() * 1.25) {
+      HapticFeedback.selectionClick();
+      _scaffoldKey.currentState?.openDrawer();
+    }
+  }
+
 
   @override
   void initState() {
@@ -2140,7 +2178,7 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
     decoration: BoxDecoration(
       color: palette.surface,
       border: Border.all(color: palette.border),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
     ),
     child: Column(
       children: [
@@ -2392,7 +2430,7 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     decoration: BoxDecoration(
       color: palette.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
       border: Border.all(color: palette.border),
     ),
     child: Row(
@@ -2959,8 +2997,13 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                 ],
         ),
         body: SafeArea(
-          child: Column(
-            children: [
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: _trackMobileGestureDown,
+            onPointerUp: _trackMobileGestureUp,
+            onPointerCancel: _cancelMobileGesture,
+            child: Column(
+              children: [
               if (desktop) _buildDesktopToolbar(palette),
               if (desktop) _buildDesktopPublishBar(palette),
               Expanded(
@@ -2993,7 +3036,7 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                                         border: Border.all(
                                           color: palette.border,
                                         ),
-                                        borderRadius: BorderRadius.circular(16),
+                                        borderRadius: BorderRadius.circular(8),
                                       )
                                     : null,
                                 child: _desktopSelectedFile == null
@@ -3040,7 +3083,7 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                                   ? BoxDecoration(
                                       color: palette.surface,
                                       border: Border.all(color: palette.border),
-                                      borderRadius: BorderRadius.circular(16),
+                                      borderRadius: BorderRadius.circular(8),
                                     )
                                   : null,
                               child: Column(
@@ -3332,7 +3375,7 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: palette.surface,
-                                        borderRadius: BorderRadius.circular(25),
+                                        borderRadius: BorderRadius.circular(desktop ? 8 : 18),
                                         border: Border.all(
                                           color: palette.border,
                                         ),
@@ -3582,13 +3625,24 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                         ],
                       ),
               ),
-            ],
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: desktop
             ? null
-            : NavigationBar(
-                selectedIndex: _mobileCoderTab,
+            : NavigationBarTheme(
+                data: NavigationBarThemeData(
+                  height: 62,
+                  backgroundColor: palette.surface,
+                  indicatorColor: palette.accent.withValues(alpha: 0.13),
+                  labelTextStyle: WidgetStatePropertyAll(
+                    TextStyle(color: palette.textSecondary, fontSize: 11),
+                  ),
+                ),
+                child: NavigationBar(
+                  height: 62,
+                  selectedIndex: _mobileCoderTab,
                 onDestinationSelected: (index) {
                   FocusScope.of(context).unfocus();
                   setState(() => _mobileCoderTab = index);
@@ -3607,6 +3661,7 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                     label: 'Vista previa',
                   ),
                 ],
+                ),
               ),
       ),
     );
@@ -3683,8 +3738,8 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                         TextField(
                           controller: _messageController,
                           focusNode: _messageFocusNode,
-                          minLines: 2,
-                          maxLines: 6,
+                          minLines: phone ? 1 : 2,
+                          maxLines: phone ? 4 : 6,
                           textCapitalization: TextCapitalization.sentences,
                           keyboardType: TextInputType.multiline,
                           decoration: InputDecoration(
