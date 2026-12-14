@@ -13,7 +13,9 @@ import 'coder_chat_screen.dart';
 import '../widgets/numi_loading_animation.dart';
 
 class CoderScreen extends ConsumerStatefulWidget {
-  const CoderScreen({super.key});
+  const CoderScreen({super.key, this.initialPrompt});
+
+  final String? initialPrompt;
 
   @override
   ConsumerState<CoderScreen> createState() => _CoderScreenState();
@@ -124,6 +126,7 @@ class _CoderScreenState extends ConsumerState<CoderScreen> {
             projectId: projectId,
             projectName: projectName,
             localDirectoryPath: sourcePath,
+            initialPrompt: widget.initialPrompt,
           ),
         ),
       );
