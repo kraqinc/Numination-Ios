@@ -394,7 +394,6 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
           ..addAll(loadedMessages);
         _hasCompletedCoderTurn =
             loadedMessages.isNotEmpty && !loadedMessages.last.fromUser;
-        _showDesktopEditor = false;
         if (!_hasCompletedCoderTurn) _mobileCoderTab = 0;
         _loadingMessages = false;
       });
@@ -1536,7 +1535,6 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
       _pendingAttachments.clear();
       _messageController.clear();
       _hasCompletedCoderTurn = false;
-      _showDesktopEditor = false;
       _mobileCoderTab = 0;
       _isSending = true;
       _generationToken = token;
