@@ -152,7 +152,6 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
   int _messageLoadRevision = 0;
   bool _isSending = false;
   bool _hasCompletedCoderTurn = false;
-  bool _showDesktopEditor = false;
   bool _openingPreview = false;
   bool _isListening = false;
   bool _speechAvailable = false;
@@ -189,7 +188,6 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
       _chatId = null;
       _messages.clear();
       _hasCompletedCoderTurn = false;
-      _showDesktopEditor = false;
       _mobileCoderTab = 0;
       _pendingAttachments.clear();
       _messageController.clear();
